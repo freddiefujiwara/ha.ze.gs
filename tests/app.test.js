@@ -115,6 +115,25 @@ describe("app wiring", () => {
     vi.useRealTimers();
   });
 
+  it("marks the clicked voice as current", async () => {
+    const document = buildAppDocument({
+      extraHtml: `<a href="#" data-api='["google-home-speaker-wrapper-change-voice","edge"]'>Edge</a>
+        <a href="#" data-api='["google-home-speaker-wrapper-change-voice","gtts"]'>GTTS</a>`,
+    });
+    const instance = initApp(document, fetcher);
+
+    wireEvents(document, fetcher, instance);
+    const [edge, gtts] = document.querySelectorAll("a[data-api]");
+    edge.dispatchEvent(new Event("click"));
+    await flushPromises();
+
+    expect(fetcher).toHaveBeenCalledWith(
+      "https://home.example/google-home-speaker-wrapper-change-voice/edge",
+    );
+    expect(edge.classList.contains("is-disabled")).toBe(true);
+    expect(gtts.classList.contains("is-disabled")).toBe(false);
+  });
+
   it("sends a dirigera level command when a brightness slider changes", async () => {
     const document = buildAppDocument({
       extraHtml: `<input type="range" min="1" max="100" value="100" data-level-target="dining" />`,

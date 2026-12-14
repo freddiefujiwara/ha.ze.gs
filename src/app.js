@@ -10,6 +10,7 @@ import {
   resolveHost,
 } from "./logic.js";
 import { reportError } from "./notify.js";
+import { initSpeakerVoice, markCurrentVoice, voiceChangeLinks } from "./speaker-voice.js";
 import { bindTokenSettings, withApiToken } from "./token.js";
 
 /**
@@ -92,6 +93,8 @@ export const wireEvents = (doc, fetcher, instance) => {
 
   bindLinkClicks(doc, "a[data-api], a[data-status-action], a[data-message-key]", async (link) => {
     if (link.dataset.api) await handleDataApi(doc, fetcher, link.dataset.api);
+    const voiceLink = voiceChangeLinks(doc).find(({ link: candidate }) => candidate === link);
+    if (voiceLink) markCurrentVoice(doc, voiceLink.mode);
     if (link.dataset.messageKey === "car-arrival") await fetcher(apiUrl(buildCarArrivalArgs()));
     if (link.dataset.statusAction) await fetcher(buildStatusUrl({ s: "status", t: link.dataset.statusAction }));
   });
@@ -136,6 +139,7 @@ export const start = (doc = document, fetcher = fetch) => {
   if (!instance) return null;
   doc.querySelectorAll("a:not([data-external])").forEach((link) => link.setAttribute("href", "#"));
   scheduleLatestFetch(doc, instance.fetchLatest);
+  initSpeakerVoice(doc, fetcher);
   wireEvents(doc, fetcher, instance);
   return instance;
 };
