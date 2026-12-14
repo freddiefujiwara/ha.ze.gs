@@ -167,6 +167,7 @@
           <td id="VoiceChange" data-label="Device">Voice Change</td>
           <td data-label="Actions">
             <div class="control-group">
+              <a href="#" data-api='["google-home-speaker-wrapper-change-voice","edge"]'>Edge</a>
               <a href="#" data-api='["google-home-speaker-wrapper-change-voice","openai"]'>OpenAI</a>
               <a href="#" data-api='["google-home-speaker-wrapper-change-voice","gtts"]'>GTTS</a>
             </div>
