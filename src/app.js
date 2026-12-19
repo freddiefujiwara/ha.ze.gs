@@ -12,6 +12,8 @@ import {
 import { reportError } from "./notify.js";
 import { initSpeakerVoice, markCurrentVoice, voiceChangeLinks } from "./speaker-voice.js";
 import { bindTokenSettings, withApiToken } from "./token.js";
+import { registerWebMcpTools } from "./webmcp.js";
+import { buildWebMcpTools } from "./webmcp-tools.js";
 
 /**
  * @param {Document} doc
@@ -149,6 +151,7 @@ export const bootstrapBrowser = (doc = document, fetcher = fetch) => {
   const authedFetcher = withApiToken(fetcher);
   const instance = start(doc, authedFetcher);
   bindTokenSettings(doc);
+  registerWebMcpTools(buildWebMcpTools({ doc, fetcher: authedFetcher, instance }));
   window.api = (args) => {
     authedFetcher(apiUrl(args));
   };

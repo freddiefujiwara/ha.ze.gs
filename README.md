@@ -50,6 +50,16 @@ Output:
 - Avoid dynamic imports for single-file output.
 - External API URLs are not inlined.
 
+## WebMCP tools
+The page registers read-only [WebMCP](https://developer.chrome.com/docs/ai/webmcp) tools, so an AI agent in the browser can read the panel without clicking.
+They never press a button or change a device.
+- `get_home_status`: A/C mode, time of the reading, temperature and humidity (`refresh: true` reloads them first)
+- `list_devices`: the devices on the panel and their buttons (`query`, `limit`), plus whether the API token is set
+- `get_speaker_voice`: the voice engine the speakers use now and the choices
+
+Code: `src/webmcp.js` (shared helper) and `src/webmcp-tools.js` (tools).
+WebMCP is a Chrome origin trial: it works with the Chrome flag or an origin-trial token. Other browsers are not affected.
+
 ## Deploy
 CI should run:
 - `npm test`
