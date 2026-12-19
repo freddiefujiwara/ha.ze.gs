@@ -168,6 +168,62 @@ describe("get_speaker_voice", () => {
   });
 });
 
+describe("token state changes", () => {
+  // There is no sign-in or session on this panel: the only credential is
+  // the API token in browser storage, reported as a boolean. These tests
+  // pin that the tools always read the current token state and never
+  // return the token value itself.
+  it("reflects token removal and replacement instead of a stale state", async () => {
+    let token = "first-fixture-token";
+    const storage = { getItem: vi.fn(() => token) };
+    const tool = toolByName(buildWebMcpTools({ doc: buildDoc(), fetcher: vi.fn(), storage }), "list_devices");
+
+    const withToken = await tool.execute({});
+    expect(withToken.apiTokenSet).toBe(true);
+    expect(JSON.stringify(withToken)).not.toContain("first-fixture-token");
+
+    token = null;
+    expect((await tool.execute({})).apiTokenSet).toBe(false);
+
+    token = "second-fixture-token";
+    const replaced = await tool.execute({});
+    expect(replaced.apiTokenSet).toBe(true);
+    expect(JSON.stringify(replaced)).not.toContain("second-fixture-token");
+    expect(JSON.stringify(replaced)).not.toContain("first-fixture-token");
+  });
+
+  it("reports no token when storage is unavailable", async () => {
+    const storage = {
+      getItem: vi.fn(() => {
+        throw new Error("storage blocked");
+      }),
+    };
+    const result = await toolByName(buildWebMcpTools({ doc: buildDoc(), fetcher: vi.fn(), storage }), "list_devices").execute({});
+    expect(result.apiTokenSet).toBe(false);
+    expect(result.total).toBe(4);
+  });
+
+  it("never includes the token or device ids in any tool output or request", async () => {
+    const fetcher = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ voice: "gtts" }) });
+    const storage = { getItem: vi.fn(() => "fixture-token-value") };
+    const tools = buildWebMcpTools({ doc: buildDoc(), fetcher, storage });
+    for (const tool of tools) {
+      const result = await tool.execute({});
+      expect(JSON.stringify(result)).not.toContain("fixture-token-value");
+      expect(JSON.stringify(result)).not.toContain("device:living");
+    }
+    expect(JSON.stringify(fetcher.mock.calls)).not.toContain("fixture-token-value");
+  });
+
+  it("lists device labels without a token but exposes no credential", async () => {
+    const tools = buildWebMcpTools({ doc: buildDoc(), fetcher: vi.fn(), storage: memoryStorage(null) });
+    const listed = await toolByName(tools, "list_devices").execute({});
+    expect(listed.total).toBe(4);
+    expect(listed.apiTokenSet).toBe(false);
+    expect(JSON.stringify(listed)).not.toContain("device:living");
+  });
+});
+
 describe("startup registration", () => {
   it("registers the tools when the browser supports WebMCP", async () => {
     const registered = [];
